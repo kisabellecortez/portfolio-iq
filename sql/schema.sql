@@ -140,6 +140,24 @@ CREATE TABLE benchmark_historical_prices (
     UNIQUE (benchmark_id, price_date)
 );
 
+CREATE TABLE stock_forecasts (
+    forecast_id SERIAL PRIMARY KEY,
+
+    security_id INTEGER NOT NULL
+        REFERENCES securities(security_id),
+
+    forecast_date DATE NOT NULL,
+    horizon VARCHAR(10) NOT NULL,
+    horizon_days INTEGER NOT NULL,
+    current_adjusted_close NUMERIC(18, 6),
+    predicted_log_return NUMERIC(18, 8),
+    predicted_return_pct NUMERIC(12, 6),
+    forecast_adjusted_price NUMERIC(18, 6),
+    generated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
+
+    UNIQUE (security_id, forecast_date, horizon)
+);
+
 CREATE INDEX idx_transactions_portfolio
     ON transactions(portfolio_id);
 
