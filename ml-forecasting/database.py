@@ -6,6 +6,7 @@ from pathlib import Path
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
 from sqlalchemy.engine import Engine, URL
+from datetime import date
 
 PROJECT_ROOT = Path(__file__).resolve().parent.parent
 
@@ -51,6 +52,17 @@ def get_engine() -> Engine:
         )
 
     return _engine
+
+
+def get_portfolio_ids():
+    query = """
+        SELECT portfolio_id FROM portfolios ORDER BY portfolio_id;
+    """
+
+    with get_engine().connect() as connection:
+        df = pd.read_sql(query, connection)
+
+    return df["portfolio_id"].tolist()
 
 
 def get_all_historical_prices() -> pd.DataFrame:
@@ -153,3 +165,94 @@ def get_portfolio_historical_prices(portfolio_id: int) -> pd.DataFrame:
         )
 
     return df
+
+
+def insert_stock_forecasts(forecasts):
+    if forecasts.empty:
+        print("No forecasts to insert.")
+        return
+
+    security_query = """
+        SELECT 
+            security_id,
+            ticker
+        FROM securities;
+    """
+
+    with get_engine().connect() as connection:
+        securities = pd.read_sql_query(
+            text(security_query),
+            connection
+        )
+
+    forecasts = forecasts.merge(
+        securities,
+        on="ticker",
+        how="left"
+    )
+
+    if forecasts["security_id"].isna().any():
+        missing_tickers = forecasts.loc[
+            forecasts["security_id"].isna(),
+            "ticker"
+        ].unique().tolist()
+
+        raise ValueError(f"Could not find security IDs for tickers: {missing_tickers}")
+
+    forecast_date = date.today()
+
+    insert_df = pd.DataFrame({
+        "security_id": forecasts["security_id"].astype(int),
+        "forecast_date": forecast_date,
+        "horizon": forecasts["horizon"],
+        "horizon_days": forecasts["horizon_days"],
+        "current_adjusted_close": forecasts["adjusted_close"],
+        "predicted_log_return": forecasts["predicted_log_return"],
+        "predicted_return_pct": forecasts["predicted_return_pct"],
+        "forecast_adjusted_price": forecasts["forecasted_adjusted_price"]
+    })
+
+    records = insert_df.astype(object).where(
+        pd.notna(insert_df),
+        None
+    ).to_dict(orient="records")
+
+    insert_query = text("""
+        INSERT INTO stock_forecasts (
+            security_id,
+            forecast_date,
+            horizon,
+            horizon_days,
+            current_adjusted_close,
+            predicted_log_return,
+            predicted_return_pct,
+            forecast_adjusted_price
+        )
+        VALUES (
+            :security_id,
+            :forecast_date,
+            :horizon,
+            :horizon_days,
+            :current_adjusted_close,
+            :predicted_log_return,
+            :predicted_return_pct,
+            :forecast_adjusted_price
+        )
+        ON CONFLICT (
+            security_id,
+            forecast_date,
+            horizon
+        )
+        DO UPDATE SET
+            horizon_days = EXCLUDED.horizon_days,
+            current_adjusted_close = EXCLUDED.current_adjusted_close,
+            predicted_log_return = EXCLUDED.predicted_log_return,
+            predicted_return_pct = EXCLUDED.predicted_return_pct,
+            forecast_adjusted_price = EXCLUDED.forecast_adjusted_price,
+            generated_at = CURRENT_TIMESTAMP;
+    """)
+
+    with get_engine().begin() as connection:
+        connection.execute(insert_query, records)
+
+    print(f"Successfully inserted/updated {len(records)} stock forecasts.")
