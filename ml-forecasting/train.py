@@ -442,12 +442,12 @@ def main():
             f"Price RMSE:           ${metrics['adjusted_price_rmse']:.4f}"
         )
 
-    save_model(
-        model, 
-        horizon_name,
-        metrics,
-        test_start_date
-    )
+        save_model(
+            model, 
+            horizon_name,
+            metrics,
+            test_start_date
+        )
 
     print("\nAll models trained successfully.")
 

@@ -5,11 +5,12 @@ HORIZONS = {
 }
 
 RANDOM_FOREST_CONFIG = {
-    "n_estimators": 200,
-    "max_depth": 8,
+    "n_estimators": 30,
+    "max_depth": 5,
     "min_samples_split": 10,
     "min_samples_leaf": 5,
     "max_features": 0.7,
+    "bootstrap_sample_size": None,
     "random_state": 42
 }
 
@@ -38,4 +39,4 @@ FEATURE_COLUMNS = [
     "daily_range"
 ]
 
-SAVED_MODELS_DIR = "saved_models"
+SAVED_MODELS_DIR = "ml-forecasting/saved_models"
