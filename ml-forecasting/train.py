@@ -10,7 +10,7 @@ from sklearn.metrics import (
     r2_score
 )
 
-from database import get_portfolio_historical_prices
+from database import get_all_historical_prices
 from models.random_forest_regressor import RandomForestRegressor
 from model_config import HORIZONS, RANDOM_FOREST_CONFIG, TEST_SIZE, FEATURE_COLUMNS, SAVED_MODELS_DIR
 
@@ -298,7 +298,7 @@ def save_model(model, horizon_name, metrics, test_start_date):
 def main():
     print("\nLoading historical stock prices...")
 
-    df = get_portfolio_historical_prices()
+    df = get_all_historical_prices()
 
     if df.empty:
         raise ValueError("No historical price data was returned from the database.")
