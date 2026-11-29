@@ -35,9 +35,9 @@ def calculate_features(stock_df):
     df["return_126d"] = price.pct_change(126, fill_method=None)
     df["return_252d"] = price.pct_change(252, fill_method=None)
 
-    df["volatilty_21d"] = (daily_returns.rolling(21).std() * np.sqrt(TRADING_DAYS_PER_YEAR))
-    df["volatilty_63d"] = (daily_returns.rolling(63).std() * np.sqrt(TRADING_DAYS_PER_YEAR))
-    df["volatilty_252d"] = (daily_returns.rolling(252).std() * np.sqrt(TRADING_DAYS_PER_YEAR))
+    df["volatility_21d"] = (daily_returns.rolling(21).std() * np.sqrt(TRADING_DAYS_PER_YEAR))
+    df["volatility_63d"] = (daily_returns.rolling(63).std() * np.sqrt(TRADING_DAYS_PER_YEAR))
+    df["volatility_252d"] = (daily_returns.rolling(252).std() * np.sqrt(TRADING_DAYS_PER_YEAR))
 
     daily_risk_free_rate = ((1 + RISK_FREE_RATE) ** (1 / TRADING_DAYS_PER_YEAR) - 1)
 
@@ -50,7 +50,7 @@ def calculate_features(stock_df):
     rolling_std_63 = daily_returns.rolling(63).std()
 
     df["sharpe_21d"] = (rolling_mean_21 / rolling_std_21) * np.sqrt(TRADING_DAYS_PER_YEAR)
-    df["sharpe_62d"] = (rolling_mean_63 / rolling_std_63) * np.sqrt(TRADING_DAYS_PER_YEAR)
+    df["sharpe_63d"] = (rolling_mean_63 / rolling_std_63) * np.sqrt(TRADING_DAYS_PER_YEAR)
 
     sma_20 = price.rolling(20).mean()
     sma_50 = price.rolling(50).mean()
@@ -75,9 +75,9 @@ def calculate_features(stock_df):
         alpha=1/14,
         min_periods=14,
         adjust=False
-    )
+    ).mean()
 
-    relative_strength = average_gain / average_loss
+    relative_strength = average_gain / average_loss.replace(0, np.nan)
 
     rsi = 100 - (100 / (1 + relative_strength))
 
@@ -117,6 +117,8 @@ def calculate_features(stock_df):
     df["volume_ratio_20"] = (df["volume"] / volume_sma_20)
 
     df["daily_range"] = ((df["high"] - df["low"]) / close)
+
+    return df
 
 
 def engineer_features(df):

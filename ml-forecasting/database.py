@@ -1,11 +1,15 @@
 import os
 import pandas as pd
+import os
 
+from pathlib import Path
 from dotenv import load_dotenv
 from sqlalchemy import create_engine, text
-from sqlalchemy.engine import Engine
+from sqlalchemy.engine import Engine, URL
 
-load_dotenv()
+PROJECT_ROOT = Path(__file__).resolve().parent.parent
+
+load_dotenv(PROJECT_ROOT / ".env")
 
 _engine = None
 
@@ -13,10 +17,31 @@ def get_engine() -> Engine:
     global _engine
 
     if _engine is None:
-        database_url = os.getenv("DATABASE_URL")
+        required_vars = [
+            "PGHOST",
+            "PGPORT",
+            "PGDATABASE",
+            "PGUSER",
+            "PGPASSWORD"   
+        ]
 
-        if not database_url:
-            raise ValueError("DATABASE_URL is not configured.")
+        missing_vars = [
+            var
+            for var in required_vars
+            if not os.getenv(var)
+        ]
+
+        if missing_vars:
+            raise ValueError(f"Missing database environment variables: {missing_vars}")
+
+        database_url = URL.create(
+            drivername="postgresql+psycopg2",
+            username=os.getenv("PGUSER"),
+            password=os.getenv("PGPASSWORD"),
+            host=os.getenv("PGHOST"),
+            port=int(os.getenv("PGPORT")),
+            database=os.getenv("PGDATABASE")
+        )
 
         _engine = create_engine(
             database_url,
