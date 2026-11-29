@@ -3,6 +3,7 @@ import os
 import yfinance as yf
 import psycopg2
 from dotenv import load_dotenv
+import pandas as pd
 
 load_dotenv()
 
@@ -17,25 +18,42 @@ def get_connection():
     )
 
 
-def update_historical_prices():
+def update_historical_prices(ticker_filter=None):
     conn = get_connection()
     cursor = conn.cursor()
 
     try:
-        # Retrieve all securities
-        cursor.execute("""
-            SELECT security_id, ticker
-            FROM securities
-            ORDER BY ticker;
-        """)
+        if ticker_filter:
+            cursor.execute("""
+                SELECT 
+                    security_id,
+                    ticker
+                FROM securities
+                WHERE ticker = %s
+                ORDER BY ticker;
+            """, (ticker_filter,))
+
+        else:
+            cursor.execute("""
+                SELECT 
+                    security_id,
+                    ticker
+                FROM securities
+                ORDER BY ticker;
+            """)
 
         securities = cursor.fetchall()
 
+        if not securities: 
+            print("No matching securities found.")
+
+            return
+
         for security_id, ticker in securities:
-            print(f"Downloading security {ticker}...")
+            print(f"Downloading 5 years of data for {ticker}...")
 
             data = yf.Ticker(ticker).history(
-                period="1y",
+                period="5y",
                 interval="1d",
                 auto_adjust=False,
                 actions=False
@@ -43,18 +61,24 @@ def update_historical_prices():
 
             if data.empty:
                 print(f"No data returned for {ticker}")
+
                 continue
 
             rows = []
 
             for date, price in data.iterrows():
-
                 required = ["Open", "High", "Low", "Close", "Volume"]
 
                 if price[required].isna().any():
                     continue
 
-                adjusted_close = price.get("Adj Close", price["Close"])
+                adjusted_close = price.get(
+                    "Adj Close",
+                    price["Close"]
+                )
+
+                if pd.isna(adjusted_close):
+                    continue
 
                 rows.append((
                     security_id,
@@ -66,6 +90,10 @@ def update_historical_prices():
                     float(adjusted_close),
                     int(price["Volume"])
                 ))
+
+            if not rows:
+                print(f"No valid pricing records for {ticker}")
+                continue
 
             cursor.executemany("""
                 INSERT INTO historical_prices (
@@ -121,7 +149,7 @@ def update_benchmark_historical_prices():
             print(f"Downloading benchmark {benchmark_name} ({ticker})...")
 
             data = yf.Ticker(ticker).history(
-                period="1y",
+                period="5y",
                 interval="1d",
                 auto_adjust=False,
                 actions=False
