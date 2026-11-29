@@ -67,19 +67,31 @@ class RandomForestRegressor:
 
         self.trees = []
 
-        bootstrap_samples_x, bootstrap_samples_y = (
-            self._create_bootstrap_samples(x, y)
-        )
+        sample_size = self.bootstrap_sample_size
+
+        if sample_size is None:
+            sample_size = x.shape[0]
 
         for i in range(self.n_estimators):
-            tree = self._create_base_learner()
-
-            tree.fit(
-                bootstrap_samples_x[i],
-                bootstrap_samples_y[i]
+            sampled_idx = self.rng.choice(
+                x.shape[0],
+                size=sample_size,
+                replace=True
             )
 
+            bootstrap_x = x[sampled_idx]
+            bootstrap_y = y[sampled_idx]
+
+            tree = self._create_base_learner()
+
+            tree.fit(bootstrap_x, bootstrap_y)
+
             self.trees.append(tree)
+
+            if (i + 1) % 10 == 0:
+                print(
+                    f"Trained {i + 1}/{self.n_estimators} trees"
+                )
 
         return self
 

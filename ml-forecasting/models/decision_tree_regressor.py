@@ -65,32 +65,53 @@ class DecisionTreeRegressor:
             )
 
         for feature_idx in feature_indices:
-            values = np.unique(x[:, feature_idx])
+            order = np.argsort(x[:, feature_idx])
 
-            thresholds = (
-                values[:-1] + values[1:]
-            ) / 2
+            sorted_values = x[order, feature_idx]
+            sorted_y = y[order]
 
-            for threshold in thresholds:
-                left_x, left_y, right_x, right_y = self._split_data(
-                    x, y, feature_idx, threshold
-                )
+            cumulative_sum = np.cumsum(sorted_y)
+            cumulative_squared_sum = np.cumsum(sorted_y ** 2)
 
-                if (
-                    len(left_y) < self.min_samples_leaf
-                    or len(right_y) < self.min_samples_leaf
-                ):
-                    continue
+            split_positions = np.arange(
+                self.min_samples_leaf,
+                n_samples - self.min_samples_leaf + 1
+            )
 
-                weighted_mse = (
-                    len(left_y) / n_samples * self._calculate_mse(left_y)
-                    + len(right_y) / n_samples * self._calculate_mse(right_y)
-                )
+            valid_positions = (
+                sorted_values[split_positions - 1]
+                < sorted_values[split_positions]
+            )
 
-                if weighted_mse < best_mse:
-                    best_feature_idx = feature_idx
-                    best_threshold = threshold
-                    best_mse = weighted_mse
+            split_positions = split_positions[valid_positions]
+
+            if len(split_positions) == 0:
+                continue
+
+            left_sum = cumulative_sum[split_positions - 1]
+            left_squared_sum = cumulative_squared_sum[split_positions - 1]
+
+            right_sum = cumulative_sum[-1] - left_sum
+            right_squared_sum = (cumulative_squared_sum[-1] - left_squared_sum)
+
+            left_count = split_positions
+            right_count = n_samples - split_positions
+
+            left_sse = (left_squared_sum - (left_sum ** 2 / left_count))
+
+            right_sse = (right_squared_sum - (right_sum ** 2 / right_count))
+
+            weighted_mse = (left_sse + right_sse) / n_samples
+
+            best_idx = np.argmin(weighted_mse)
+
+            if weighted_mse[best_idx] < best_mse:
+                best_mse = weighted_mse[best_idx]
+                best_feature_idx = feature_idx
+
+                position = split_positions[best_idx]
+
+                best_threshold = (sorted_values[position - 1] + sorted_values[position]) / 2
 
         return best_feature_idx, best_threshold, best_mse
 

@@ -241,6 +241,21 @@ def evaluate_model(model, x_test, y_test, test_df):
 
     directional_accuracy = np.mean(np.sign(predictions) == np.sign(actual_returns))
 
+    positive_pct = np.mean(actual_returns > 0) * 100
+    negative_pct = np.mean(actual_returns < 0) * 100
+
+    majority_direction_accuracy = max(
+        positive_pct,
+        negative_pct
+    )
+
+    print(f"Positive actual returns: {positive_pct:.2f}%")
+    print(f"Negative actual returns: {negative_pct:.2f}%")
+    print(
+        f"Majority-direction baseline: "
+        f"{majority_direction_accuracy:.2f}%"
+    )
+
     baseline_predictions = np.zeros_like(actual_returns)
 
     baseline_mae = mean_absolute_error(actual_returns, baseline_predictions)
@@ -274,7 +289,7 @@ def evaluate_model(model, x_test, y_test, test_df):
 def save_model(model, horizon_name, metrics, test_start_date):
     os.makedirs(
         SAVED_MODELS_DIR,
-        exists_ok=True
+        exist_ok=True
     )
 
     model = {
@@ -383,7 +398,7 @@ def main():
         y_train = train_df["target"].to_numpy(dtype=float)
 
         x_test = test_df[FEATURE_COLUMNS].to_numpy(dtype=float)
-        y_test = train_df["target"].to_numpy(dtype=float)
+        y_test = test_df["target"].to_numpy(dtype=float)
 
         print("\nFitting Rnadom Forest...")
 
