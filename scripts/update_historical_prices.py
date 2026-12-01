@@ -1,4 +1,3 @@
-
 import os
 import yfinance as yf
 import psycopg2
@@ -6,7 +5,6 @@ from dotenv import load_dotenv
 import pandas as pd
 
 load_dotenv()
-
 
 def get_connection():
     return psycopg2.connect(
@@ -50,10 +48,10 @@ def update_historical_prices(ticker_filter=None):
             return
 
         for security_id, ticker in securities:
-            print(f"Downloading 5 years of data for {ticker}...")
+            print(f"Downloading 10 years of data for {ticker}...")
 
             data = yf.Ticker(ticker).history(
-                period="5y",
+                period="10y",
                 interval="1d",
                 auto_adjust=False,
                 actions=False
@@ -136,7 +134,6 @@ def update_benchmark_historical_prices():
     cursor = conn.cursor()
 
     try:
-        # Retrieve all benchmarks
         cursor.execute("""
             SELECT benchmark_id, benchmark_name, ticker
             FROM benchmarks
@@ -149,7 +146,7 @@ def update_benchmark_historical_prices():
             print(f"Downloading benchmark {benchmark_name} ({ticker})...")
 
             data = yf.Ticker(ticker).history(
-                period="5y",
+                period="10y",
                 interval="1d",
                 auto_adjust=False,
                 actions=False
