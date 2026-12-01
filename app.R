@@ -7,11 +7,13 @@ library(lubridate)
 source("database_connection.R")
 
 source("data/dropdowns_data.R")
+source("data/forecasted_performance_data.R")
 source("data/performance_data.R")
 source("data/portfolio_overview_data.R")
 source("data/portfolio_performance_data.R")
 source("data/portfolio_projected_performance_data.R")
 
+source("pages/forecasted_performance.R")
 source("pages/overview.R")
 source("pages/performance.R")
 source("pages/projected_performance.R")
@@ -41,6 +43,10 @@ ui <- page_sidebar(
       nav_panel(
         title = "Projected Performance",
         value = "projected_performance"
+      ),
+      nav_panel(
+        title = "Forecasted Performance",
+        value = "forecasted_performance"
       )
     )
   ),
@@ -79,6 +85,8 @@ server <- function(input, output, session) {
       portfolio_performance_page_ui()
     } else if (input$portfolio_pages == "projected_performance") {
       portfolio_projected_performance_page_ui()
+    } else if (input$portfolio_pages == "forecasted_performance") {
+      portfolio_forecasted_performance_page_ui()
     }
   })
   
@@ -97,6 +105,13 @@ server <- function(input, output, session) {
   )
   
   portfolio_projected_performance_server(
+    input, 
+    output, 
+    session,
+    selected_portfolio_id
+  )
+  
+  portfolio_forecasted_performance_server(
     input, 
     output, 
     session,

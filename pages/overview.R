@@ -1,4 +1,3 @@
-
 portfolio_overview_ui <- function() {
   tagList(
     h2("Investment Overview"),
